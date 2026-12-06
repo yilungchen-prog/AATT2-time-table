@@ -7,7 +7,17 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: "AATT2", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "AATT2", { body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "me/apple-touch-icon.png" }));
+  e.waitUntil((async () => {
+    // 連發的第 2 則以後：前一則已經不在通知列（你滑掉了）或 App 正開在畫面上＝不用再響了，請伺服器停掉剩下的（這一則照常顯示，所以最多多響 1 次）
+    if (d.n > 1 && d.tag) {
+      try {
+        const rest = await self.registration.getNotifications({ tag: d.tag });
+        const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        if (!rest.length || wins.some(w => w.visibilityState === "visible")) await stopRepeat();
+      } catch (x) {}
+    }
+    await self.registration.showNotification(d.title || "AATT2", { body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "me/apple-touch-icon.png" });
+  })());
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
