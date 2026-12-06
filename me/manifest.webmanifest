@@ -1,0 +1,10 @@
+{
+  "name": "AATT2 精簡版",
+  "short_name": "AATT2 精簡",
+  "start_url": "../?me=1",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#111318",
+  "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
