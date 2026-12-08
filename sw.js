@@ -21,7 +21,11 @@ self.addEventListener("push", e => {
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  e.waitUntil(Promise.all([stopRepeat(), self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => l.length ? l[0].focus() : self.clients.openWindow("./?me=1"))]));
+  const tag = e.notification.tag || "";
+  e.waitUntil(Promise.all([stopRepeat(), self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async l => {
+    if (l.length) { const c = await l[0].focus(); try { (c || l[0]).postMessage({ alert: tag }); } catch (x) {} return; }
+    return self.clients.openWindow("./?me=1" + (tag ? "&alert=" + encodeURIComponent(tag) : ""));
+  })]));
 });
 self.addEventListener("notificationclose", e => {
   const tag = e.notification.tag;
