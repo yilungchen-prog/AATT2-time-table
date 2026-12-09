@@ -1,7 +1,13 @@
 /* AATT2 精簡版：只負責收「推播通知」並顯示；不快取、不攔截網路請求 */
 const PUSH_URL = "https://bspbwzjcxduloneserea.supabase.co/functions/v1/aatt2-push";
 // 點開或滑掉通知＝請伺服器停止剩下的連發
-const stopRepeat = async () => { try { const sub = await self.registration.pushManager.getSubscription(); if (sub) await fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "stop", endpoint: sub.endpoint }) }); } catch (x) {} };
+const stopRepeat = async () => { // 失敗會再試，並多補送一次，擋掉已經在路上的
+  let sub = null; try { sub = await self.registration.pushManager.getSubscription(); } catch (x) {}
+  if (!sub) return;
+  const post = () => fetch(PUSH_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "stop", endpoint: sub.endpoint }), keepalive: true }).then(r => { if (!r.ok) throw 0; });
+  for (let n = 0; n < 4; n++) { try { await post(); break; } catch (x) { await new Promise(r => setTimeout(r, 700 * (n + 1))); } }
+  setTimeout(() => { post().catch(() => {}); }, 2500);
+};
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", e => {
