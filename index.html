@@ -17985,7 +17985,7 @@ function updateHome(force) {
     homeBox.box.total = next ? next.atMillis - (cur ? cur.atMillis : next.atMillis - 30 * 60000) : 0; homeBox.box.idle = !cur; homeBox.box.done = od; if (homeBox.od !== undefined && homeBox.od !== od) { homeBox.od = od; render(); return; } homeBox.od = od; }
   else homeBox.nowEl.textContent = "現在：" + nowTxt;
   homeBox.nextEl.textContent = (LITE ? "" : "下一個：") + (next ? `${C.hhmm(next.at)} ${next.title}` : "今晚結束");
-  if (LITE) { const fk = next && next.atMillis - t <= liteLead(next) ? next.id : -1; // 大綠按鈕：下一個任務前 3 分鐘換成下一個（不用等提醒響才換）
+  if (LITE) { const fk = next && next.atMillis - t <= greenLead(next) ? next.id : -1; // 大綠按鈕：下一個任務前 3 分鐘換成下一個（不用等提醒響才換）
     if (homeBox.fk !== undefined && homeBox.fk !== fk) { homeBox.fk = fk; render(); return; } homeBox.fk = fk; }
   const id = next ? next.id : -1;
   if (force || id !== homeBox.nextId) {
@@ -18002,13 +18002,13 @@ function updateHome(force) {
 }
 
 /** 精簡版：大綠按鈕提前換成下一段的時間——上哨 10 分鐘前，其他 3 分鐘前 */
-function liteLead(e) { return e && e.kind === "ON_DUTY" ? 10 * 60000 : 3 * 60000; }
+function greenLead(e) { return e && e.kind === "ON_DUTY" ? 10 * 60000 : 3 * 60000; }
 function reportCard() {
   const post = postName(), t = now(), ev = alerts();
   const next = ev.find(e => e.atMillis > t), cur = ev.filter(e => e.atMillis <= t).pop();
-  const focus = next && next.atMillis - t <= (LITE ? liteLead(next) : 3 * 60000) ? next : cur;
+  const focus = next && next.atMillis - t <= (LITE ? greenLead(next) : 3 * 60000) ? next : cur;
   const c = h("div", { class: "card report" }, LITE ? "" : h("div", { class: "sub" }, "LINE 回報（不用打字）"));
-  if (LITE && offDone(cur) && !(next && next.atMillis - t <= liteLead(next))) { const d = btn("已下哨", "now idle", () => {}); d.disabled = true; d.setAttribute("aria-disabled", "true"); c.append(d); } else // 已下哨（已回報或超過 10 分鐘）：大按鈕變灰色
+  if (LITE && offDone(cur) && !(next && next.atMillis - t <= greenLead(next))) { const d = btn("已下哨", "now idle", () => {}); d.disabled = true; d.setAttribute("aria-disabled", "true"); c.append(d); } else // 已下哨（已回報或超過 10 分鐘）：大按鈕變灰色
   if (focus && focus.needsLocation) c.append(btn(`回報「${focus.reportWhat}」← 現在這段`, "now", () => askStandbyPlace(place => { if (focus.needsReport) markReported(focus); return C.standbyDuty(place, post, nowMin()); })));
   else if (focus) c.append(lineLink(`回報「${focus.reportWhat}」← 現在這段`, "now", () => { if (focus.needsReport) markReported(focus); return C.duty(focus.reportWhat, post, nowMin()); }));
   else if (LITE) { const d = btn("尚未上哨", "now idle", () => {}); d.disabled = true; d.setAttribute("aria-disabled", "true"); c.append(d); } // 還沒上哨：大按鈕照樣留着（灰色、不能按），畫面才整齊
