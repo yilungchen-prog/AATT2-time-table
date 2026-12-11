@@ -1,7 +1,7 @@
 # 產生 me/assets.json：精簡版「美女素材下載到手機」用的清單（路徑 → 檔案指紋）。素材有增減或修改後要重新執行一次。
 import hashlib, json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIRS = ["me/qing", "me/voice", "me/mm", "me/animals", "me/xq"]
+DIRS = ["me/qing", "me/voice", "me/mm", "me/ml", "me/animals", "me/xq"]
 files, total = {}, 0
 for d in DIRS:
     for base, _, names in os.walk(os.path.join(ROOT, d)):
