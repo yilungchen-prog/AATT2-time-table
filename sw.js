@@ -1,4 +1,4 @@
-/* AATT2 精簡版：只負責收「推播通知」並顯示；不快取、不攔截網路請求 */
+/* AATT2 精簡版：收「推播通知」並顯示；另外，美女的圖、影片、語音如果已經下載到手機（aatt2-assets），就直接從手機讀 */
 const PUSH_URL = "https://bspbwzjcxduloneserea.supabase.co/functions/v1/aatt2-push";
 // 點開或滑掉通知＝請伺服器停止剩下的連發
 const stopRepeat = async () => { // 失敗會再試，並多補送一次，擋掉已經在路上的
@@ -36,4 +36,21 @@ self.addEventListener("notificationclick", e => {
 self.addEventListener("notificationclose", e => {
   const tag = e.notification.tag;
   e.waitUntil((async () => { if (tag) { const rest = await self.registration.getNotifications({ tag }); if (rest.length) return; } await stopRepeat(); })()); // 同標籤還有新的＝只是被新通知取代，不算你滑掉
+});
+
+// 美女素材：有下載到手機就從手機讀（影片要支援分段讀取，iPhone 才播得出來）；沒有就照常上網。程式要更新素材時會用 cache:"reload"，這時不攔截
+const ASSET_CACHE = "aatt2-assets", ASSET_RE = /\/me\/(qing|voice|mm|animals|xq)\//;
+self.addEventListener("fetch", e => {
+  const r = e.request; if (r.method !== "GET" || r.cache === "reload") return;
+  const u = new URL(r.url); if (u.origin !== location.origin || !ASSET_RE.test(u.pathname)) return;
+  e.respondWith((async () => {
+    const c = await caches.open(ASSET_CACHE), hit = await c.match(u.origin + u.pathname);
+    if (!hit) return fetch(r);
+    const range = r.headers.get("range"); if (!range) return hit;
+    const b = await hit.blob(), m = /bytes=(\d*)-(\d*)/.exec(range); if (!m) return hit;
+    let st, en; if (m[1] === "") { st = Math.max(0, b.size - Number(m[2] || 0)); en = b.size - 1; } else { st = Number(m[1]); en = m[2] ? Math.min(Number(m[2]), b.size - 1) : b.size - 1; }
+    if (st >= b.size) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${b.size}` } });
+    const part = b.slice(st, en + 1);
+    return new Response(part, { status: 206, headers: { "Content-Type": hit.headers.get("Content-Type") || "video/mp4", "Content-Range": `bytes ${st}-${en}/${b.size}`, "Content-Length": String(part.size), "Accept-Ranges": "bytes" } });
+  })().catch(() => fetch(r)));
 });
