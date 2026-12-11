@@ -39,7 +39,7 @@ self.addEventListener("notificationclose", e => {
 });
 
 // 美女素材：有下載到手機就從手機讀（影片要支援分段讀取，iPhone 才播得出來）；沒有就照常上網。程式要更新素材時會用 cache:"reload"，這時不攔截
-const ASSET_CACHE = "aatt2-assets", ASSET_RE = /\/me\/(qing|voice|mm|ml|animals|xq)\//;
+const ASSET_CACHE = "aatt2-assets", ASSET_RE = /\/me\/(qing|voice|mm|ml|sx|animals|xq)\//;
 self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET" || r.cache === "reload") return;
   const u = new URL(r.url); if (u.origin !== location.origin || !ASSET_RE.test(u.pathname)) return;
